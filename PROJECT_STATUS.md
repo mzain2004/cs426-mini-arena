@@ -4,12 +4,12 @@ Last updated: 10 December 2026
 
 | Item | Value |
 |---|---|
-| Current phase | Phase 1 complete, Part 1 checkpoint pending push |
+| Current phase | Phase 1 complete (Part 1 checkpoint pushed) |
 | Current milestone | Part 1 – Sockets, framing and concurrent clients (lab date 8 Dec 2026 has passed) |
 | Next lab | Part 2 – Tuesday 15 December 2026 |
 | Final submission | Friday 25 December 2026 |
-| Branch | `feature/server-networking`, to be merged into `develop` and `main` |
-| Latest tag | `part-1` (local; see blockers) |
+| Branch | `feature/server-networking`, merged into `develop` and `main` |
+| Latest tag | `part-1` (created locally; not yet on GitHub, see blockers) |
 
 ## Part 1 requirements (brief section 8.2)
 
@@ -46,7 +46,7 @@ Done earlier than required: server-side 20 × 20 bounds check with `ERROR:INVALI
 
 ## Blockers
 
-- **GitHub push refused.** The Claude GitHub App is not installed on `mzain2004/cs426-mini-arena`, so commits and the `part-1` tag exist only in the development workspace. Install the app (https://github.com/apps/claude/installations/select_target) and the branch, tag and history will be pushed.
+- **`part-1` tag not on GitHub.** Branches push normally, but pushing a tag from the development workspace is refused. Create it from a local clone with `git fetch && git tag -a part-1 origin/main -m "Part 1 verified" && git push origin part-1`, or on GitHub under Releases > Draft a new release > tag `part-1` on `main`.
 
 ## Still to do for Part 1
 
