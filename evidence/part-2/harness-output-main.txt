@@ -1,0 +1,14 @@
+Mini Arena test harness - target 127.0.0.1:5000 - suites part1,part2 - 2026-12-10 06:14:03
+[PASS] T2-unit              2 ms  2-in-1 read, split read, byte-by-byte UTF-8, CRLF, empty lines and overlong line all handled.
+[PASS] P1-connect          56 ms  Players #1 alice@(2,7), #2 bilal@(2,0), #3 chen@(9,9), #4 dana@(10,5); each client received POS for all four.
+[PASS] P1-chat           3417 ms  16/16 deliveries (4 senders x 4 receivers), each exactly once, '|' inside chat text preserved.
+[PASS] T1                  11 ms  Fifth client received ERROR:SERVER_FULL and the server closed it; the four players kept chatting.
+[PASS] T2                2816 ms  6 chat messages from coalesced/fragmented/split-UTF-8 writes each delivered once and in order; 2 malformed commands answered with ERROR:BAD_COMMAND, connection kept.
+[PASS] P1-disconnect       11 ms  Reset mid-message: other player got LEFT, the half message was discarded, a new client joined and chatted.
+[PASS] P1-quit             12 ms  Player #21 quit, LEFT broadcast, freed slot taken by #22.
+[PASS] P1-nonblocking       4 ms  With one connection idle (no JOIN sent), another client joined in 0 ms.
+[PASS] T3                  22 ms  At x=0, y=0, x=19 and y=19 the outward move got ERROR:INVALID_MOVE followed by POS with the unchanged cell.
+[PASS] T4-unit             71 ms  2 threads: 1 winner in all 100 rounds, wins per thread [51, 49], total score 100; 4 threads: 1 winner in all 100 rounds, wins per thread [36, 11, 17, 36], total score 100.
+[PASS] T4                 638 ms  100/100 rounds: exactly one TAKEN and one point per round, loser always got ERROR:ITEM_TAKEN, item gone for both; wins racerL=51, racerR=49.
+[PASS] T5               60032 ms  4612 moves in 60 s (4 clients), 16 power-ups collected; item count stayed within 5-6; score total 16 = items taken; no item taken twice; move round-trip avg 0.45 ms, max 5.2 ms; chat round after load delivered.
+12/12 passed.
