@@ -61,7 +61,7 @@ bash scripts/run-part1-tests.sh        (Windows: powershell -File scripts\run-pa
 
 # 4. Test results
 
-Executed on 10 December 2026 with `scripts/run-part1-tests.sh` (Ubuntu 24.04, .NET SDK 8.0.134, loopback). Output copied unedited from `evidence/part-1/test-results.md`.
+Executed on 10 December 2026 with `scripts/run-part1-tests.sh` (Ubuntu 24.04, .NET SDK 8.0.134, loopback). Copied from `evidence/part-1/test-results.md`; only the timing column was dropped.
 
 | ID | Scenario | Result | Actual result |
 |----|----------|--------|---------------|
