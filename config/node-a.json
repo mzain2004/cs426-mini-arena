@@ -3,5 +3,14 @@
   "ListenAddress": "0.0.0.0",
   "Port": 5000,
   "JoinTimeoutSeconds": 15,
-  "OutboundQueueCapacity": 256
+  "OutboundQueueCapacity": 256,
+  "PeerHost": "127.0.0.1",
+  "PeerNodeId": "B",
+  "PrimaryNodeId": "A",
+  "ClusterPort": 6000,
+  "PeerClusterPort": 6001,
+  "HeartbeatIntervalMs": 1000,
+  "HeartbeatMissLimit": 3,
+  "ClaimTimeoutMs": 500,
+  "OrphanGraceSeconds": 15
 }

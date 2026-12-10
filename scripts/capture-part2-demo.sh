@@ -35,7 +35,7 @@ else: print("Down" if ty > me[1] else "Up")
 
 tmux kill-session -t mb-srv 2>/dev/null || true
 tmux new-session -d -s mb-srv -x 140 -y 50 \
-    "dotnet '$SERVER' --config '$ROOT/config/node-a.json' --match-seconds $MATCH_SECONDS > '$OUT/server-demo.log' 2>&1; sleep 300"
+    "dotnet '$SERVER' --config '$ROOT/config/node-a.json' --standalone true --match-seconds $MATCH_SECONDS > '$OUT/server-demo.log' 2>&1; sleep 300"
 sleep 2
 for name in "${PLAYERS[@]}"; do
     tmux new-session -d -s "mb-$name" -x 110 -y 36 "dotnet '$CLIENT' --config '$ROOT/config/client.json' --name $name; sleep 300"

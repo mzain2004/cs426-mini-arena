@@ -10,7 +10,7 @@ mkdir -p "$OUT"
 dotnet build "$ROOT/MiniArena.sln" -c Release --nologo -v quiet
 
 dotnet "$ROOT/src/MiniArena.Server/bin/Release/net8.0/MiniArena.Server.dll" \
-    --config "$ROOT/config/node-a.json" --port "$PORT" > "$OUT/server-test-run.log" 2>&1 &
+    --config "$ROOT/config/node-a.json" --port "$PORT" --standalone true > "$OUT/server-test-run.log" 2>&1 &
 SERVER_PID=$!
 trap 'kill -TERM $SERVER_PID 2>/dev/null || true' EXIT
 sleep 2

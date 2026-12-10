@@ -10,7 +10,7 @@ public sealed class ConsoleRenderer
 
     private readonly object _consoleGate = new();
     private readonly GameView _view;
-    private readonly string _serverLabel;
+    private string _serverLabel;
     private string _prompt = string.Empty;
     private int _lastHeight;
 
@@ -18,6 +18,12 @@ public sealed class ConsoleRenderer
     {
         _view = view;
         _serverLabel = serverLabel;
+    }
+
+    public void SetServer(string label)
+    {
+        lock (_consoleGate)
+            _serverLabel = label;
     }
 
     public void SetPrompt(string prompt)

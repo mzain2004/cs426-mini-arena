@@ -10,12 +10,32 @@ string suites = options.GetValueOrDefault("suite", "part1,part2");
 string? reportPath = options.GetValueOrDefault("report");
 string? only = options.GetValueOrDefault("only");
 
+if (options.TryGetValue("compare-state", out string? clusterPorts))
+{
+    string[] ports = clusterPorts.Split(',');
+    NodeState first = await ClusterProbe.QueryAsync(host, int.Parse(ports[0]));
+    NodeState second = await ClusterProbe.QueryAsync(host, int.Parse(ports[1]));
+    Console.WriteLine(ClusterProbe.Describe(first, second));
+    bool identical = first.Hash == second.Hash;
+    Console.WriteLine(identical ? "IDENTICAL: both nodes report the same state hash." : "DIFFERENT: the nodes report different state hashes.");
+    return identical ? 0 : 1;
+}
+
+var cluster = new ClusterTarget(host,
+    int.Parse(options.GetValueOrDefault("port-a", "5000")), int.Parse(options.GetValueOrDefault("port-b", "5001")),
+    int.Parse(options.GetValueOrDefault("cluster-a", "6000")), int.Parse(options.GetValueOrDefault("cluster-b", "6001")),
+    options.TryGetValue("pid-a", out string? pidText) ? int.Parse(pidText) : null);
+var part3 = new Part3Tests(cluster);
+
 var part2 = new Part2Tests(host, port, loadSeconds);
 var available = new Dictionary<string, IReadOnlyList<TestCase>>(StringComparer.OrdinalIgnoreCase)
 {
     ["part1"] = new Part1Tests(host, port).All(),
     ["part2"] = part2.All(),
-    ["match"] = part2.MatchTests()
+    ["match"] = part2.MatchTests(),
+    ["consistency"] = part3.ConsistencyTests(),
+    ["claimrace"] = part3.ClaimRaceTests().Concat(part3.JoinRaceTests()).ToList(),
+    ["failover"] = part3.FailoverTests()
 };
 
 var tests = new List<TestCase>();
@@ -43,7 +63,7 @@ foreach (TestCase test in tests)
     }
     catch (Exception ex)
     {
-        detail = ex is TestFailure ? ex.Message : $"{ex.GetType().Name}: {ex.Message}";
+        detail = ex is TestFailure ? ex.Message : $"{ex.GetType().Name}: {ex.Message} at {ex.StackTrace?.Split('\n').FirstOrDefault()?.Trim()}";
         passed = false;
     }
     timer.Stop();

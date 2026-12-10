@@ -1,0 +1,4 @@
+Mini Arena test harness - target 127.0.0.1:5000 - suites consistency - 2026-12-10 07:06:10
+[PASS] T6               10867 ms  Hash 681474D42A8382D0 on both nodes; 4 players, 6 power-ups, scores [anna 17, chen 19, bilal 27, dana 36] (total 99); every client's view equals both nodes; replication sequence A 692, B 608.
+[PASS] T7-unit             44 ms  A has the lower timestamp: ts A=13/B=201 -> A awarded, B rolled back, hash 54AEF8D33F281848 equal; B has the lower timestamp: ts A=201/B=12 -> B awarded, A rolled back, hash 4B3EFFA45F1525E8 equal; equal timestamps, lower node ID wins: ts A=501/B=501 -> A awarded, B rolled back, hash 54AEF8D33F281848 equal.
+2/2 passed.

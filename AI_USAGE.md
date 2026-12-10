@@ -4,7 +4,7 @@ The project brief (section 7.3) allows AI tools if their use is declared. This f
 
 | Item | Detail |
 |---|---|
-| Tool | Claude (Anthropic), model Claude Opus 5.5, used through Claude Code in a project workspace |
+| Tool | Claude (Anthropic), models Claude Opus 5.5 (Parts 1 and 2) and Claude Sonnet 5.5 (Part 3), used through Claude Code in a project workspace |
 | Requested by | Muhammad Zain |
 
 ## Part 1 (10 December 2026)
@@ -26,6 +26,17 @@ The project brief (section 7.3) allows AI tools if their use is declared. This f
 | T3, T4 (in-process and TCP), T5 and match tests; test and capture scripts | Code generation, test execution |
 | Fixing problems found while testing (race-test target selection near edges, uneven thread start in T4-unit, spurious `ERROR:ITEM_TAKEN` when walking over old cells) | Debugging |
 | Protocol update, test plan, Chapter 3 and Chapter 4.1 drafts, Part 2 lab document | Drafting |
+
+## Part 3 (10 December 2026)
+
+| Task | Type of assistance |
+|---|---|
+| Two-node design: replica per node, authority for spawns, Lamport-based claim tie-break, orphan players for failover, snapshot transfer | Planning |
+| `GameState.Replication.cs`, `Cluster/` (peer link, replication codec), `FailoverConnector`, client reconnect loop | Code generation |
+| T6, T7 (in-process table and 40 rounds over two nodes), T8, X1, scripts for the runs and captures | Code generation, test execution |
+| Test defects found and fixed while running (snapshot parser field count, harness disposing a client twice and closing reconnected sessions too early, race-test timing before scores were read) | Debugging |
+| Protocol section 6, test plan, two-node limitations, Chapter 4 consensus draft, Part 3 lab document | Drafting |
+| Checking the Lamport (1978) reference exists; the van Steen and Tanenbaum reference is not yet verified | Research |
 
 All test results and logs in `evidence/` come from real runs of the code; none were written by hand.
 

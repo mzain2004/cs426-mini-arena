@@ -73,8 +73,80 @@ Section 6.1 of the brief allows extensions if they are documented. These were ad
 | `ERROR:INVALID_NAME` | Empty name after cleaning, the reserved name `DRAW`, or a name already used by a connected player (case-insensitive). Unique names are needed in Part 3, where a reconnecting player is identified by name. |
 | `MATCH|secondsRemaining` | Lets the client show a countdown. Sent on join and whenever a new match starts. |
 | `GAMEOVER|DRAW` | The brief requires a tie to be announced as a draw; `DRAW` cannot be used as a player name, so it is unambiguous. |
+| `HELLO`, `SYNCREQ`, `SNAPSHOT|...`, `STATE` (node to node) | Peer introduction, state transfer and the consistency query, see section 6. |
+| Lamport timestamp inside `REPL` | The brief's `REPL|seq|node|event` has no timestamp field; the event field starts with it, see section 6.2. |
+| `JOIN|name` of a player whose node died | Same message, new meaning: the surviving node hands back the player with its position and score (section 6.6). |
 
-## 6. Example session
+## 6. Node-to-node protocol (Part 3)
+
+Two server nodes run side by side. Each holds a full replica of the game and accepts clients, so the four-player cap and every game rule apply to the system as a whole. A node's client port (default 5000 or 5001) is for players only; the peer link uses a separate **cluster port** (default 6000 or 6001), which also answers `STATE` queries. The node whose ID sorts lower dials the other; the other waits. The framing is the same as for clients (UTF-8, one message per line, `|` between fields).
+
+### 6.1 Messages
+
+| Message | Direction | Meaning |
+|---|---|---|
+| `HELLO|node|startedAtMs` | both | Sent first on a new link. The node that started later asks the other for its state. |
+| `SYNCREQ` | either | "Send me your full state." Sent by the later-started node after `HELLO`, and by any node that detects a gap in the sequence numbers. |
+| `SNAPSHOT|BEGIN|seq|seenFromYou|lamport|nextItemId|running|endsAtMs`, then `SNAPSHOT|PLAYER|id|name|x|y|score|owner|joinStamp` and `SNAPSHOT|ITEM|id|x|y` lines, then `SNAPSHOT|END` | reply to `SYNCREQ` | Full state transfer. `seq` is the sender's replication sequence number, `seenFromYou` the highest sequence number of the receiver's it has applied. |
+| `REPL|seq|node|lamport|KIND|fields` | both | One replicated change (6.2). |
+| `CLAIM|itemId|playerId|ts` | both | "My player wants to collect this power-up; `ts` is my Lamport time." |
+| `ACK|itemId` / `NACK|itemId` | both | Answer to `CLAIM`. |
+| `HB|node` | both | Heartbeat, once per `HeartbeatIntervalMs` (default 1000 ms). |
+| `STATE` (client of the cluster port) | to a node | Reply: `STATE|node|hash|players|items|playerList|itemList|peerPhase|replSeq|lamport`. `hash` is the first 16 hex digits of SHA-256 over the players (id, name, position, score) and the power-ups (id, position), so two nodes show the same hash exactly when their game state is identical. |
+
+### 6.2 Replicated events
+
+`REPL|seq|node|lamport|KIND|fields`. `seq` increases by one for every event the sending node originates; `lamport` is the node's Lamport clock when it applied the change.
+
+| KIND | Fields | Change |
+|---|---|---|
+| `PJOIN` | `id|name|x|y|score|owner|joinStamp` | player joined |
+| `PLEAVE` | `id|name` | player left |
+| `PMOVE` | `id|x|y` | accepted move |
+| `ISPAWN` | `id|x|y` | power-up spawned |
+| `ITAKE` | `itemId|playerId` | power-up collected (after the claim handshake) |
+| `SCORE` | `id|score` | absolute score |
+| `MSTART` | `endsAtUnixMs` | match started |
+| `MEND` | `result` | match ended (winner name or `DRAW`) |
+| `CHAT` | `id|name|text` | chat line (text is the last field) |
+
+The receiver ignores an event whose `seq` is not above the last one applied from that node (duplicate detection), applies the next one, and on a gap asks for a snapshot. Applying an event publishes it to the node's own clients but never forwards it again.
+
+### 6.3 Claim handshake
+
+1. A player moves onto a power-up. Under the game lock the node records a pending claim with timestamp `ts = ++lamport`; nothing is sent to clients and the power-up stays on the grid. Other local players reaching it meanwhile get `ERROR:ITEM_TAKEN`. The lock is then released and `CLAIM|item|player|ts` is queued to the peer; the move handler is not blocked, other players keep playing.
+2. The peer decides under its own lock:
+   - item no longer on its grid: `NACK`;
+   - its own claim for the same item is pending: the claim with the **lower Lamport timestamp wins; equal timestamps: the lower node ID wins**. If the peer's own claim wins it sends `NACK` and keeps its claim; otherwise it cancels its claim (its player gets `ERROR:ITEM_TAKEN`) and sends `ACK`;
+   - otherwise it reserves the item for the claimant (for twice the claim timeout) and sends `ACK`.
+3. `ACK`: the claimant removes the item, adds one point, and replicates `ITAKE` and `SCORE`; clients then see `TAKEN` and `SCORE`. `NACK`: the pending claim is dropped, the player gets `ERROR:ITEM_TAKEN`, and no client was ever told about the claim, so nothing has to be undone for them.
+4. No answer within `ClaimTimeoutMs` (default 500 ms) while the link is still up: treated as `NACK` (consistency before availability). If the peer is declared failed, the claim is awarded because this node now continues alone.
+
+Both nodes compare the same two (timestamp, node) pairs, so they always reach the same verdict; one claim is accepted and the other rolled back.
+
+### 6.4 Failure detection
+
+Every `HeartbeatIntervalMs` each node sends `HB` and checks whether any `HB` arrived since the previous check. After `HeartbeatMissLimit` (default 3) consecutive empty intervals the link is closed and the peer counts as failed. A closed or reset connection is treated as failure immediately. When the peer is failed the node:
+
+- continues alone and logs it; claims are awarded without a handshake;
+- adopts the peer's players as **orphans**, kept for `OrphanGraceSeconds` (default 15) so their clients can come back;
+- becomes the authority (spawns power-ups, ends matches) if it was not already.
+
+If no peer ever connects within `HeartbeatMissLimit` intervals after start-up, the peer is also treated as down.
+
+### 6.5 Roles, restart and resynchronisation
+
+`PrimaryNodeId` names the configured primary. Only the **authority** node spawns power-ups and ends matches (so two nodes never spawn different items); the authority is the configured primary, or the survivor while its peer is down. Item IDs and player IDs cannot clash: items come from the authority's counter, players from interleaved sequences (1, 3, 5, ... and 2, 4, 6, ...).
+
+When a link is established the node that started later requests a snapshot and replaces its state with the other's. This is the state transfer for a restarted node. It also resolves a healed partition, in a crude way: the older node's state wins (see `two-node-limitations.md`). Local clients of a node that loads a snapshot are disconnected and reconnect (6.6).
+
+Two nodes can accept a join at the same moment and together exceed four players or use one name. After replication both nodes see the same set and remove the same player: the one with the later (join Lamport time, owner node ID, player ID). The owner sends that client `ERROR:SERVER_FULL` or `ERROR:INVALID_NAME` and closes the connection.
+
+### 6.6 Client reconnection
+
+The client config lists both nodes. When its connection is lost the client tries the other node first, then alternates every 250 ms for `ReconnectSeconds` (default 5), sending `JOIN|name` each time. A node that holds an orphan with that name returns `WELCOME|id|x|y` with the old id and position, followed by the usual snapshot including the old `SCORE`. A name still held by a node believed alive gets `ERROR:INVALID_NAME`, so the client simply retries.
+
+## 7. Example session
 
 ```
 C1 -> JOIN|Zain

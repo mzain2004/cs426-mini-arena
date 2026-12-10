@@ -1,5 +1,6 @@
 using System.Net.Sockets;
 using System.Threading.Channels;
+using MiniArena.Server.Cluster;
 using MiniArena.Server.Game;
 using MiniArena.Shared.Game;
 using MiniArena.Shared.Protocol;
@@ -23,6 +24,7 @@ public sealed class ArenaServer
     private readonly Channel<GameEvent> _events = Channel.CreateUnbounded<GameEvent>(new UnboundedChannelOptions { SingleReader = true });
     private readonly GameState _game;
     private readonly EventDispatcher _dispatcher;
+    private readonly PeerNode? _peer;
     private readonly object _handlersGate = new();
     private readonly HashSet<Task> _handlers = new();
 
@@ -30,7 +32,8 @@ public sealed class ArenaServer
     {
         _config = config;
         _game = new GameState(config.ToGameSettings(), _events.Writer, TimeProvider.System, new Random());
-        _dispatcher = new EventDispatcher(_events.Reader, _sessions, TimeProvider.System);
+        _peer = config.ClusterEnabled ? new PeerNode(config, _game, CloseAllClientSessions) : null;
+        _dispatcher = new EventDispatcher(_events.Reader, _sessions, TimeProvider.System, _peer);
     }
 
     public async Task RunAsync(CancellationToken shutdown)
@@ -41,6 +44,7 @@ public sealed class ArenaServer
 
         Task dispatcher = _dispatcher.RunAsync(shutdown);
         Task ticker = RunGameClockAsync(shutdown);
+        Task peer = _peer?.RunAsync(shutdown) ?? Task.CompletedTask;
         try
         {
             while (!shutdown.IsCancellationRequested)
@@ -59,9 +63,16 @@ public sealed class ArenaServer
             foreach (ClientSession session in _sessions.GetAll())
                 session.Close();
             await WaitForHandlersAsync().ConfigureAwait(false);
-            await Task.WhenAll(dispatcher, ticker).ConfigureAwait(false);
+            await Task.WhenAll(dispatcher, ticker, peer).ConfigureAwait(false);
             Log.Info("Server stopped.");
         }
+    }
+
+    /// <summary>After a state transfer replaces the game, clients reconnect and are re-attached to their players by name.</summary>
+    private void CloseAllClientSessions()
+    {
+        foreach (ClientSession session in _sessions.GetAll())
+            session.Close();
     }
 
     private async Task RunGameClockAsync(CancellationToken shutdown)
@@ -119,7 +130,7 @@ public sealed class ArenaServer
             if (session.PlayerId != 0)
             {
                 PlayerState? player = _game.GetPlayer(session.PlayerId);
-                _game.RemovePlayer(session.PlayerId);
+                _game.RemovePlayer(session.PlayerId, session.Id);
                 Log.Info($"Player {session.PlayerId} '{player?.Name}' left.");
             }
             _sessions.Remove(session.Id);
@@ -144,6 +155,7 @@ public sealed class ArenaServer
     private async Task RunSessionAsync(ClientSession session)
     {
         Task writer = session.RunWriterAsync();
+        session.Writer = writer;
 
         using var joinDeadline = new CancellationTokenSource(TimeSpan.FromSeconds(_config.JoinTimeoutSeconds));
         using CancellationTokenRegistration expiry = joinDeadline.Token.Register(() =>
@@ -227,7 +239,8 @@ public sealed class ArenaServer
             return LineOutcome.Continue;
         }
 
-        switch (_game.AddPlayer(session.Id, name, out PlayerState? player))
+        JoinResult result = _game.AddPlayer(session.Id, name, out PlayerState? player);
+        switch (result)
         {
             case JoinResult.ServerFull:
                 Log.Warn($"Session {session.Id}: join refused, {GameRules.MaxPlayers} players already in the game.");
@@ -240,7 +253,8 @@ public sealed class ArenaServer
         }
 
         session.PlayerId = player!.Id;
-        Log.Info($"Session {session.Id} joined as player {player.Id} '{player.Name}' at ({player.X},{player.Y}).");
+        string how = result == JoinResult.Resumed ? $"resumed player {player.Id} with score {player.Score}" : $"joined as player {player.Id}";
+        Log.Info($"Session {session.Id} {how} '{player.Name}' at ({player.X},{player.Y}).");
         return LineOutcome.Continue;
     }
 
@@ -290,7 +304,7 @@ public sealed class ArenaServer
         }
 
         Log.Info($"Chat from {player.Id} '{player.Name}': {text}");
-        _events.Writer.TryWrite(new ChatPosted(player.Id, player.Name, text));
+        _game.PostChat(player.Id, text);
     }
 
     private static string Truncate(string line) => line.Length <= 60 ? line : line[..60] + "...";

@@ -4,11 +4,11 @@ Last updated: 10 December 2026
 
 | Item | Value |
 |---|---|
-| Current phase | Phase 2 complete (Part 2 checkpoint pushed) |
-| Current milestone | Part 2 – Authoritative game state and synchronization |
-| Next lab | Part 2 – Tuesday 15 December 2026; Part 3 – Tuesday 22 December 2026 |
+| Current phase | Phase 3 complete (Part 3 on branch, pending merge) |
+| Current milestone | Part 3 – Replication, consensus and fault tolerance |
+| Next lab | Part 3 – Tuesday 22 December 2026 |
 | Final submission | Friday 25 December 2026 |
-| Branch | `feature/game-synchronization`, merged into `develop` and `main` |
+| Branch | `claude/project-thread-pcb2p6` (Part 3), based on `main` after Part 2 |
 | Latest tag | `part-1`, `part-2` (created locally; must be created on GitHub by Zain, see blockers) |
 
 ## Part 1 requirements (brief section 8.2)
@@ -45,6 +45,22 @@ Last updated: 10 December 2026
 | Chapter 3 draft and Chapter 4 synchronization (~500 words) | Done | `docs/report/chapter-3-implementation-draft.md`, `chapter-4-synchronization-draft.md` |
 | Part 2 lab PDF | Done | `docs/lab-parts/part-2/` |
 
+## Part 3 requirements (brief section 8.4)
+
+| Requirement | Status | Where |
+|---|---|---|
+| Two server processes with node IDs and a TCP peer link, all configurable | Done | `config/node-a.json`, `node-b.json`, `Cluster/PeerNode.cs` |
+| Replicate join, leave, move, spawn, collection, score (and chat) with sequence numbers and Lamport timestamps; duplicate detection | Done, tested (T6) | `GameState.Replication.cs`, `Cluster/ReplicationCodec.cs`, `PeerNode.HandleReplication` |
+| Non-blocking CLAIM/ACK/NACK, 500 ms timeout, tie-break, rollback, `ERROR:ITEM_TAKEN` | Done, tested (T7-unit, T7 x40) | `GameState.ReceiveClaim/CompleteClaim`, `PeerNode.StartClaim` |
+| Heartbeat, failure after 3 misses, survivor continues alone | Done, tested (T8, SIGSTOP demo) | `PeerNode.RunHeartbeatsAsync`, `GameState.HandlePeerFailure` |
+| Client reconnect to the other node within 5 s with name, position, score | Done, tested (T8, real client capture) | `FailoverConnector`, `GameClient.RunAsync`, orphan resume in `GameState.AddPlayer` |
+| State summary/hash on both nodes | Done | `STATE` on the cluster port, `--compare-state` in the harness |
+| Bonus: state transfer on restart | Done, run once | `SNAPSHOT` messages, `evidence/part-3/state-compare-after-restart.txt` |
+| Extension: simultaneous-join conflicts | Done, tested (X1) | `GameState.EvictJoinLosersLocked` |
+| Chapter 4 consensus draft | Done (about 650 words) | `docs/report/chapter-4-consensus-draft.md` |
+| Two-node limitations (partition, split brain) | Done | `docs/protocol/two-node-limitations.md` |
+| Part 3 lab PDF | Done | `docs/lab-parts/part-3/` |
+
 ## Build
 
 `dotnet build MiniArena.sln -c Release`: succeeded, 0 warnings, 0 errors (warnings are treated as errors). .NET SDK 8.0.134 on Ubuntu 24.04.
@@ -54,7 +70,9 @@ Last updated: 10 December 2026
 - 10 Dec 2026, `scripts/run-part1-tests.sh`: 9/9 PASS at the Part 1 checkpoint (`evidence/part-1`).
 - 10 Dec 2026, `scripts/run-part2-tests.sh`: 12/12 PASS (T1, T2, T2-unit, P1-connect, P1-chat, P1-disconnect, P1-quit, P1-nonblocking, T3, T4-unit, T4, T5) and 1/1 PASS (P2-match) (`evidence/part-2`).
 - Interactive demos captured with `scripts/capture-part1-demo.sh` and `scripts/capture-part2-demo.sh`.
-- T6–T8: NOT RUN (Part 3).
+- 10 Dec 2026, `scripts/run-part3-tests.sh`: T6, T7-unit, T7 (40 rounds), X1, T8 all PASS, plus restart state transfer IDENTICAL (`evidence/part-3`). T8 reconnect took 580 ms.
+- 10 Dec 2026, `scripts/demo-heartbeat-failure.sh` and `scripts/capture-part3-demo.sh` run once each (`evidence/part-3/heartbeat-hang`, `terminal-captures`).
+- 10 Dec 2026 regression of Parts 1 and 2 with the Part 3 code (standalone mode): Part 1 8/8, Part 2 12/12, P2-match 1/1 PASS. (The Part 1 line above says 9/9; the suite has 8 tests, the earlier count was wrong.)
 
 ## Known defects and limitations
 
@@ -64,9 +82,13 @@ Last updated: 10 December 2026
 - Players may share a cell; the brief does not ask for collisions between players.
 - `ERROR:ITEM_TAKEN` for the losing side of a race depends on a time window (`ClaimRaceWindowMs`, 250 ms), because a `MOVE` does not name the item the player wanted. Who gets the point never depends on the window.
 
+- Part 3 tests ran on one machine over loopback; the two-node limits (split brain, crude healing, name-only reconnect) are documented, not solved.
+- A single `Missed heartbeat 1/3` warning can appear in normal operation because the two nodes' timers are not aligned; three in a row are needed to declare failure.
+- `ERROR:ITEM_TAKEN` is also sent to a local player who steps onto a power-up while another local claim for it is pending.
+
 ## Blockers
 
-- **`part-1` and `part-2` tags not on GitHub.** Branches push normally, but this development workspace is not permitted to push tags or create releases (`git push` of the tag returned HTTP 403; the releases API returned "Creating, editing, or deleting releases is not permitted for this session type"). Create them on GitHub under Releases > Draft a new release: tag `part-1` on the commit "Part 1: sockets, framing and concurrent clients" and tag `part-2` on the commit "Part 2: authoritative game state and synchronization" (both on `main`).
+- **`part-1`, `part-2` and `part-3` tags not on GitHub.** Branches push normally, but this development workspace is not permitted to push tags or create releases (`git push` of the tag returned HTTP 403; the releases API returned "Creating, editing, or deleting releases is not permitted for this session type"). Create them on GitHub under Releases > Draft a new release: tag `part-3` on the Part 3 commit once merged to `main`; tag `part-1` on the commit "Part 1: sockets, framing and concurrent clients" and tag `part-2` on the commit "Part 2: authoritative game state and synchronization" (both on `main`).
 
 ## Still to do (group)
 
@@ -74,10 +96,8 @@ Last updated: 10 December 2026
 - Both members to read through the code before the viva (Ammar joins for the presentation and viva; see `CONTRIBUTIONS.md`).
 - Open the two Microsoft Learn references (copied from the brief) and confirm the accessed date.
 
-## Next actions (Part 3)
+## Next actions
 
-1. Peer link between node A and node B over TCP (configurable peer address), heartbeat every second, failure after 3 missed.
-2. Replicate every state event with sequence numbers, node id and Lamport timestamps; duplicate detection.
-3. CLAIM/ACK/NACK with 500 ms timeout, deterministic tie-break, rollback and `ERROR:ITEM_TAKEN`.
-4. Client failover to the other node within 5 s, keeping name, position and score.
-5. State summary/hash command on both nodes; T6, T7, T8; Part 3 PDF and Chapter 4.2.
+1. Merge the Part 3 pull request, tag `part-3`.
+2. Final deliverables: technical report (7 chapters, 2,500–3,500 words), 10–15 slides with speaker notes, final package, AI declaration, user-feedback evidence (to be collected from real people; none exists yet).
+3. Lab PC run-through of the two-node demo with screenshots.

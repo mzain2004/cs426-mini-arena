@@ -32,6 +32,9 @@ public sealed class ClientSession
 
     public int Id { get; }
 
+    /// <summary>The writer task started for this session; set by the server so the session can flush itself on request.</summary>
+    public Task? Writer { get; set; }
+
     /// <summary>Set once JOIN succeeds; 0 before that.</summary>
     public int PlayerId { get; set; }
 
@@ -51,6 +54,13 @@ public sealed class ClientSession
         // callbacks never run on the caller's stack.
         Log.Warn($"Session {Id}: outbound queue full, disconnecting slow client.");
         ThreadPool.QueueUserWorkItem(_ => Close());
+    }
+
+    /// <summary>Queues a final line, gives the writer a moment to deliver it, then closes the connection.</summary>
+    public void SendAndClose(string line)
+    {
+        Send(line);
+        _ = FlushAndCloseAsync(Writer ?? Task.CompletedTask);
     }
 
     public void Close()

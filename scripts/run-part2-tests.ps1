@@ -13,7 +13,7 @@ $harnessDll = Join-Path $root "tests\MiniArena.TestHarness\bin\Release\net8.0\Mi
 $config = Join-Path $root "config\node-a.json"
 
 function Run-Phase([int]$MatchSeconds, [string]$Suites, [string]$Name) {
-    $server = Start-Process dotnet -ArgumentList "`"$serverDll`" --config `"$config`" --port $Port --match-seconds $MatchSeconds" `
+    $server = Start-Process dotnet -ArgumentList "`"$serverDll`" --config `"$config`" --port $Port --standalone true --match-seconds $MatchSeconds" `
         -RedirectStandardOutput (Join-Path $OutDir "server-$Name.log") -PassThru -NoNewWindow
     Start-Sleep -Seconds 2
     try {

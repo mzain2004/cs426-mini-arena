@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using MiniArena.Server.Cluster;
 using MiniArena.Server.Game;
 using MiniArena.Shared.Protocol;
 
@@ -6,20 +7,23 @@ namespace MiniArena.Server;
 
 /// <summary>
 /// The only consumer of the game-event channel. It turns events into protocol lines and queues them on
-/// the client sessions. Because one task handles events strictly in sequence order, every client sees
-/// changes in the order the game state applied them, for example never a TAKEN before its ITEM.
+/// the client sessions and forwards changes made on this node to the peer. Because one task handles events
+/// strictly in sequence order, every client, and the peer, sees changes in the order the game state applied
+/// them, for example never a TAKEN before its ITEM.
 /// </summary>
 public sealed class EventDispatcher
 {
     private readonly ChannelReader<GameEvent> _events;
     private readonly SessionRegistry _sessions;
     private readonly TimeProvider _clock;
+    private readonly PeerNode? _peer;
 
-    public EventDispatcher(ChannelReader<GameEvent> events, SessionRegistry sessions, TimeProvider clock)
+    public EventDispatcher(ChannelReader<GameEvent> events, SessionRegistry sessions, TimeProvider clock, PeerNode? peer)
     {
         _events = events;
         _sessions = sessions;
         _clock = clock;
+        _peer = peer;
     }
 
     public async Task RunAsync(CancellationToken shutdown)
@@ -36,6 +40,9 @@ public sealed class EventDispatcher
 
     private void Dispatch(GameEvent gameEvent)
     {
+        if (gameEvent.ReplicationSequence != 0)
+            _peer?.Forward(gameEvent);
+
         switch (gameEvent)
         {
             case PlayerJoined joined:
@@ -75,16 +82,23 @@ public sealed class EventDispatcher
             case ChatPosted chat:
                 Broadcast(ServerMessages.Chat(chat.PlayerId, chat.Name, chat.Text));
                 break;
+            case ClaimRequested requested:
+                _peer?.StartClaim(requested.Ticket);
+                break;
+            case PlayerEvicted evicted:
+                Log.Warn($"Session {evicted.SessionId} evicted after a join conflict with the peer ({evicted.ErrorCode}).");
+                _sessions.Find(evicted.SessionId)?.SendAndClose(evicted.ErrorCode);
+                break;
         }
     }
 
     private void SendJoinSnapshot(PlayerJoined joined)
     {
-        ClientSession? session = _sessions.Find(joined.Player.SessionId);
+        ClientSession? session = joined.Snapshot is null ? null : _sessions.Find(joined.Player.SessionId);
         if (session is null)
             return;
 
-        GameSnapshot snapshot = joined.Snapshot;
+        GameSnapshot snapshot = joined.Snapshot!;
         session.Send(ServerMessages.Welcome(joined.Player.Id, joined.Player.X, joined.Player.Y));
         session.Send(ServerMessages.Match(SecondsUntil(snapshot.MatchEndsAt)));
         foreach (PlayerState player in snapshot.Players)
