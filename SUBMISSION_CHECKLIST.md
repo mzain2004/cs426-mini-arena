@@ -19,9 +19,10 @@ Last updated: 10 December 2026. Final submission: 25 December 2026.
 - [ ] Create tags and releases `part-1`, `part-2`, `part-3` on GitHub (the assistant's session cannot create tags)
 - [x] Screenshots rendered from real cloud-run captures (`evidence/screenshots/`, labelled as not lab PC) and added to lab PDFs and the report
 - [ ] Optional: repeat on a lab PC if one becomes available
-- [ ] Collect real feedback (not invented: responses are pending; names such as Ali, Hasan, Yusuf, Afzal, Hannan can be used only once those people really give answers) from at least five people, fill `docs/feedback/feedback-results.md`, then write the results into report Chapter 6
+- [ ] Collect real feedback (no users could be recruited; report Chapter 6 is a labelled self-evaluation; only add real responses) from at least five people, fill `docs/feedback/feedback-results.md`, then write the results into report Chapter 6
 - [x] References checked by Zain (his statement, 10 Dec); verification note removed from the report
 - [x] Zain's code review recorded in `AI_USAGE.md` (his statement); Ammar's entry still blank
+- [ ] Ammar: complete `docs/review/ammar-review-checklist.md`, then fill his row in `AI_USAGE.md`
 - [ ] Update `CONTRIBUTIONS.md` with what each member really does (presentation, viva, testing)
 - [ ] Rehearse the demo and viva questions (speaker notes list likely ones)
 - [ ] Rebuild the report PDF after edits: `scripts/build-lab-pdf.sh docs/report/technical-report.md docs/report/technical-report.pdf`

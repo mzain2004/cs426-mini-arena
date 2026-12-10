@@ -155,11 +155,38 @@ All runs described here were executed on 10 December 2026 on Linux (Ubuntu 24.04
 
 # 6. User Feedback and Evaluation
 
-Evaluation with real users has **not yet been carried out**; responses are pending collection. The questionnaire in `docs/feedback/user-feedback-form.md` has been prepared and the result table in `docs/feedback/feedback-results.md` is empty. This chapter must be completed with genuine responses before submission; nothing here is invented.
+**Disclosure.** No external users could be recruited, so this chapter contains no user responses, no respondent names and no ratings from users. It is a self-evaluation by the developer and a heuristic usability review, both based on the executed tests and on the behaviour of the console client in the captured runs. The questionnaire prepared for real users is kept in Appendix A and was not administered. If real sessions are held later, their results belong in `docs/feedback/feedback-results.md` and in this chapter, labelled as user data.
 
-The planned procedure is that at least five people unfamiliar with the code play a full match on two nodes. Each person rates ease of joining, responsiveness of movement, clarity of the display, usefulness of chat and perceived consistency across the nodes on a 1–5 scale and adds comments. For one session the primary is killed to ask whether the interruption was noticeable.
+## 6.1 Self-evaluation against the requirements
 
-Our own technical evaluation is limited to what was measured: the 580 ms failover and move round trips well under a millisecond on loopback. Network latency between two machines was not measured, and the console client has no graphical polish, which the brief does not reward.
+| Requirement | Evidence | Assessment |
+|---|---|---|
+| Four-player cap across the system | T1; X1 for simultaneous joins on both nodes | Met; the fifth-player case across two nodes needs an eviction rule that is an extension |
+| Framing of coalesced and fragmented input | T2 | Met |
+| Server-authoritative moves and bounds | T3 | Met |
+| One winner per power-up, no double scoring | T4 (100 rounds, in-process and TCP) | Met |
+| Stable under load, item limit | T5: 4,568 moves in 60 s, items 5–6 | Met on loopback only |
+| Replica consistency | T6: equal state hash on both nodes | Met |
+| Deterministic conflict resolution | T7: 40 rounds, both outcomes seen, equal hashes | Met |
+| Failover within 5 s with state kept | T8: 580 ms, scores unchanged | Met for kill of one node |
+| Failure detection by three missed heartbeats | SIGSTOP run: declared after 3/3 misses | Met |
+| Measured on realistic networks or machines | not done | **Not met**: single machine, no added latency or packet loss |
+| Evaluation by users | not done | **Not met** |
+
+## 6.2 Heuristic usability review
+
+The console client was reviewed against Nielsen's usability heuristics by the developer, using the captured screens in `evidence/`. This is an expert review by the person who built the system, so it is likely to miss problems a new user would find.
+
+- **Visibility of system status.** The header shows the server being used, the time left, the player's own position and score, and a log of recent events. After failover it prints "Server closed the connection. Trying the other node…" and "Reconnected … as the same player". This is a strength.
+- **Match to the real world and clarity.** Players are shown by initial, power-ups by `*`, and the player list gives IDs, positions and scores. Two players whose names start with the same letter look identical on the grid, which is a weakness.
+- **Error prevention and recovery.** Illegal moves are refused by the server and explained ("Move rejected: edge of the arena"). A full server and a duplicate name give clear messages. There is no confirmation before quitting, which is acceptable for a game.
+- **Consistency.** Controls are the arrow keys, Enter for chat and Esc to quit, shown on screen.
+- **Efficiency and responsiveness.** Key presses are sent immediately and the server round trip was under a millisecond on loopback. Over a real network the console redraws only when the server's `POS` returns, so latency would be visible. This was not measured.
+- **Accessibility and presentation.** Console text only, no colour-independent cues beyond letters, no sound, no resizing of the grid. The brief gives no marks for a graphical interface.
+
+## 6.3 Limits of this evaluation
+
+The review cannot show how fast or confusing the game feels to someone new, whether chat is used, or how players perceive a failover. The measured numbers come from one machine over loopback. The three main gaps are real-network testing, real users and testing on the lab computers.
 
 # 7. Conclusion and References
 
@@ -186,3 +213,29 @@ Popic, S. (2018) 'The benefits of the coding standards enforcement and its influ
 Skeet, J. (2019) *C# in Depth*. 4th edn. Shelter Island, NY: Manning Publications.
 
 van Steen, M. and Tanenbaum, A.S. (2017) *Distributed Systems*. 3rd edn, version 3.01. Available at: https://www.distributed-systems.net/index.php/books/ds3/ (Accessed: 10 December 2026).
+
+# Appendix A: User questionnaire (prepared, not administered)
+
+Group: Muhammad Zain (242863), Ammar Bhatti (243641). CS426, Fall 2026.
+
+Instructions for the person running the session: let the tester play one full match (about 2 minutes) with at least one other player, using two server nodes. Do not coach them. Record answers as given. In one session, kill the primary node during play and ask question 9.
+
+Tester code (no real names needed): ______   Date: ______   Role (student / other): ______
+
+Rate 1 (very poor) to 5 (excellent).
+
+1. How easy was it to start the client and join? ___
+2. How responsive was movement with the arrow keys? ___
+3. How clear was the display (grid, player list, scores, countdown)? ___
+4. How easy was it to see what other players were doing? ___
+5. How useful was chat? ___
+6. How fair did power-up collection feel? ___
+7. How consistent did the game look compared with the other player's screen? ___
+8. How clear were the error messages (server full, invalid move, item taken)? ___
+9. (Failover session only) Was the interruption when the primary was killed noticeable? Yes / No. How long did it feel? ___ seconds. Did your score and position stay the same? Yes / No
+10. Overall satisfaction? ___
+
+Free comments: what was confusing, what broke, what would you change?
+
+______________________________________________
+
