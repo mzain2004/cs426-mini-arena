@@ -1,0 +1,11 @@
+Mini Arena test harness - target 127.0.0.1:5000 - 2026-12-10 05:47:20
+[PASS] T2-unit              2 ms  2-in-1 read, split read, byte-by-byte UTF-8, CRLF, empty lines and overlong line all handled.
+[PASS] P1-connect          83 ms  Players #1 alice@(0,0), #2 bilal@(19,19), #3 chen@(19,0), #4 dana@(0,19); each client received POS for all four.
+[PASS] P1-chat           3414 ms  16/16 deliveries (4 senders x 4 receivers), each exactly once, '|' inside chat text preserved.
+[PASS] T1                  13 ms  Fifth client received ERROR:SERVER_FULL and the server closed it; the four players kept chatting.
+[PASS] T2                2824 ms  6 chat messages from coalesced/fragmented/split-UTF-8 writes each delivered once and in order; 2 malformed commands answered with ERROR:BAD_COMMAND, connection kept.
+[PASS] P1-disconnect       10 ms  Reset mid-message: other player got LEFT, the half message was discarded, a new client joined and chatted.
+[PASS] P1-quit             11 ms  Player #21 quit, LEFT broadcast, freed slot taken by #22.
+[PASS] P1-nonblocking       4 ms  With one connection idle (no JOIN sent), another client joined in 0 ms.
+[PASS] T3-preview           7 ms  MOVE|LEFT from (0,0) answered with ERROR:INVALID_MOVE and POS at the same cell.
+9/9 passed.
