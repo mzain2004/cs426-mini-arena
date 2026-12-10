@@ -46,13 +46,12 @@ Done earlier than required: server-side 20 × 20 bounds check with `ERROR:INVALI
 
 ## Blockers
 
-- **`part-1` tag not on GitHub.** Branches push normally, but pushing a tag from the development workspace is refused. Create it from a local clone with `git fetch && git tag -a part-1 origin/main -m "Part 1 verified" && git push origin part-1`, or on GitHub under Releases > Draft a new release > tag `part-1` on `main`.
+- **`part-1` tag not on GitHub.** Branches push normally, but this development workspace is not permitted to push tags or create releases (`git push` of the tag returned HTTP 403; the releases API returned "Creating, editing, or deleting releases is not permitted for this session type"). Create it from a local clone with `git fetch && git tag -a part-1 origin/main -m "Part 1 verified" && git push origin part-1`, or on GitHub under Releases > Draft a new release > tag `part-1` on `main`.
 
 ## Still to do for Part 1
 
-- Screenshots on the lab PCs for the PDF (Ammar and Zain).
-- Both members to read through the code before the viva.
-- Ammar to make his own commits from his own account.
+- Screenshots on the lab PCs for the PDF.
+- Both members to read through the code before the viva (Ammar joins for the presentation and viva; see `CONTRIBUTIONS.md`).
 - Open the two Microsoft Learn references (taken from the brief) and confirm the accessed date.
 
 ## Next actions (Part 2)
