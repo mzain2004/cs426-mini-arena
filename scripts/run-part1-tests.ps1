@@ -10,7 +10,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $serverDll = Join-Path $root "src\MiniArena.Server\bin\Release\net8.0\MiniArena.Server.dll"
 $harnessDll = Join-Path $root "tests\MiniArena.TestHarness\bin\Release\net8.0\MiniArena.TestHarness.dll"
-$server = Start-Process dotnet -ArgumentList "`"$serverDll`" --config `"$(Join-Path $root 'config\node-a.json')`" --port $Port" `
+$server = Start-Process dotnet -ArgumentList "`"$serverDll`" --config `"$(Join-Path $root 'config\node-a.json')`" --port $Port --standalone true" `
     -RedirectStandardOutput (Join-Path $OutDir "server-test-run.log") -PassThru -NoNewWindow
 Start-Sleep -Seconds 2
 try {

@@ -1,0 +1,3 @@
+node A: hash DC82A9019103495F, 0 players [], 6 items [74@17,16;78@14,5;79@18,9;82@18,13;83@12,1;84@7,11], peer Up, replication seq 683
+node B: hash DC82A9019103495F, 0 players [], 6 items [74@17,16;78@14,5;79@18,9;82@18,13;83@12,1;84@7,11], peer Up, replication seq 310
+IDENTICAL: both nodes report the same state hash.

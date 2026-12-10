@@ -1,0 +1,3 @@
+Mini Arena test harness - target 127.0.0.1:5000 - suites failover - 2026-12-10 07:07:44
+[PASS] T8               13737 ms  Node A killed with SIGKILL after hash F389B3B242022BE1 on both nodes. kira rejoined node B in 580 ms as #1 at (15,14) with score 26 (unchanged) and could move. liam rejoined node B in 580 ms as #3 at (15,13) with score 24 (unchanged) and could move. Survivor B then holds 3 players and 6 power-ups and reports peer Down.
+1/1 passed.

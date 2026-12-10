@@ -21,6 +21,18 @@ public sealed class GameView
 
     public sealed record Snapshot(int? SelfId, PlayerView[] Players, ItemView[] Items, int? SecondsLeft, string[] Log);
 
+    /// <summary>Forgets the server's picture of the game before a new connection repopulates it; the log is kept.</summary>
+    public void ResetGame()
+    {
+        lock (_gate)
+        {
+            _players.Clear();
+            _items.Clear();
+            _selfId = null;
+            _matchEndsAt = null;
+        }
+    }
+
     public void SetSelf(int id)
     {
         lock (_gate)

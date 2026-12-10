@@ -1,4 +1,3 @@
-using System.Net.Sockets;
 using MiniArena.Shared.Game;
 using MiniArena.Shared.Protocol;
 
@@ -13,6 +12,8 @@ public sealed class GameClient
     private static readonly TimeSpan KeyPollInterval = TimeSpan.FromMilliseconds(15);
     private static readonly TimeSpan ClockRedrawInterval = TimeSpan.FromSeconds(1);
 
+    private const string QuitReason = "You left the game.";
+
     private readonly ClientConfig _config;
     private readonly string _playerName;
     private readonly GameView _view = new();
@@ -22,75 +23,75 @@ public sealed class GameClient
     {
         _config = config;
         _playerName = playerName;
-        _renderer = new ConsoleRenderer(_view, $"{config.Host}:{config.Port}");
+        _renderer = new ConsoleRenderer(_view, config.Servers[0].ToString());
     }
 
-    /// <summary>Returns a message describing why the session ended.</summary>
+    private enum SessionEnd
+    {
+        PlayerQuit,
+        ConnectionLost
+    }
+
+    /// <summary>
+    /// Plays until the player quits. If the connection is lost, the nodes are tried in turn for
+    /// <see cref="ClientConfig.ReconnectSeconds"/>; the surviving node recognises the name and restores
+    /// the player's position and score.
+    /// </summary>
     public async Task<string> RunAsync()
     {
-        var tcp = new TcpClient();
-        try
+        var reconnectWindow = TimeSpan.FromSeconds(_config.ReconnectSeconds);
+        int next = 0;
+        bool firstConnection = true;
+        while (true)
         {
-            await tcp.ConnectAsync(_config.Host, _config.Port).ConfigureAwait(false);
-        }
-        catch (SocketException ex)
-        {
-            tcp.Dispose();
-            return $"Could not connect to {_config.Host}:{_config.Port}: {ex.Message}";
-        }
+            JoinOutcome outcome = await FailoverConnector.JoinAsync(_config.Servers, next, _playerName, reconnectWindow, CancellationToken.None).ConfigureAwait(false);
+            if (outcome.Joined is null)
+            {
+                return outcome.Failure switch
+                {
+                    JoinFailure.ServerFull => "Server is full (4 players). Try again later.",
+                    JoinFailure.NameInUse => $"The name '{_playerName}' is already in use. Choose another name.",
+                    _ => firstConnection
+                        ? $"Could not join any server within {_config.ReconnectSeconds}s ({outcome.Detail})."
+                        : $"Could not reconnect within {_config.ReconnectSeconds}s ({outcome.Detail})."
+                };
+            }
 
-        using var connection = new LineConnection(tcp);
+            await using JoinedConnection joined = outcome.Joined;
+            next = _config.Servers.ToList().IndexOf(joined.Endpoint);
+            _renderer.SetServer(joined.Endpoint.ToString());
+            _view.ResetGame();
+            HandleServerMessage(joined.WelcomeLine);
+            if (!firstConnection)
+                _view.AddLog($"Reconnected to {joined.Endpoint} as the same player.");
+
+            Console.Clear();
+            Console.CursorVisible = false;
+            _renderer.SetPrompt(string.Empty);
+            firstConnection = false;
+
+            (SessionEnd end, string reason) = await PlaySessionAsync(joined).ConfigureAwait(false);
+            Console.CursorVisible = true;
+            if (end == SessionEnd.PlayerQuit)
+                return reason;
+
+            _view.AddLog($"{reason} Trying the other node...");
+            _renderer.Render();
+            next = (next + 1) % _config.Servers.Count;
+        }
+    }
+
+    private async Task<(SessionEnd End, string Reason)> PlaySessionAsync(JoinedConnection joined)
+    {
         using var session = new CancellationTokenSource();
-
-        // Only the input task writes to the connection after JOIN, so writes never interleave.
-        await connection.WriteLineAsync(ClientMessages.Join(_playerName), session.Token).ConfigureAwait(false);
-        await using IAsyncEnumerator<string> incoming = connection.ReadLinesAsync(session.Token).GetAsyncEnumerator(session.Token);
-
-        string? joinFailure = await AwaitWelcomeAsync(incoming).ConfigureAwait(false);
-        if (joinFailure is not null)
-            return joinFailure;
-
-        Console.Clear();
-        Console.CursorVisible = false;
-        _renderer.SetPrompt(string.Empty);
-
-        Task<string> receive = ReceiveLoopAsync(incoming);
-        Task<string> input = InputLoopAsync(connection, session.Token);
+        Task<string> receive = ReceiveLoopAsync(joined.Incoming);
+        Task<string> input = InputLoopAsync(joined.Connection, session.Token);
 
         Task<string> first = await Task.WhenAny(receive, input).ConfigureAwait(false);
         session.Cancel();
         string reason = await first.ConfigureAwait(false);
         await Task.WhenAll(receive, input).ContinueWith(_ => { }, TaskScheduler.Default).ConfigureAwait(false);
-        Console.CursorVisible = true;
-        return reason;
-    }
-
-    /// <summary>Returns null once WELCOME arrives, otherwise the reason the join failed.</summary>
-    private async Task<string?> AwaitWelcomeAsync(IAsyncEnumerator<string> incoming)
-    {
-        try
-        {
-            if (!await incoming.MoveNextAsync().ConfigureAwait(false))
-                return "Server closed the connection before accepting the join.";
-        }
-        catch (IOException ex)
-        {
-            return $"Connection lost: {ex.InnerException?.Message ?? ex.Message}";
-        }
-
-        string reply = incoming.Current;
-        switch (reply)
-        {
-            case ErrorCodes.ServerFull:
-                return "Server is full (4 players). Try again later.";
-            case ErrorCodes.InvalidName:
-                return $"The name '{_playerName}' is already in use. Choose another name.";
-        }
-        if (!reply.StartsWith(MessageTypes.Welcome + "|", StringComparison.Ordinal))
-            return $"Unexpected reply to JOIN: {reply}";
-
-        HandleServerMessage(reply);
-        return null;
+        return (first == input && reason == QuitReason ? SessionEnd.PlayerQuit : SessionEnd.ConnectionLost, reason);
     }
 
     private async Task<string> ReceiveLoopAsync(IAsyncEnumerator<string> incoming)
@@ -231,7 +232,7 @@ public sealed class GameClient
                         break;
                     case ConsoleKey.Escape:
                         await connection.WriteLineAsync(ClientMessages.Quit(), token).ConfigureAwait(false);
-                        return "You left the game.";
+                        return QuitReason;
                 }
             }
             return "Disconnected.";

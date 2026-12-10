@@ -23,7 +23,7 @@ chat() {
 }
 
 tmux kill-session -t ma-srv 2>/dev/null || true
-tmux new-session -d -s ma-srv -x 140 -y 50 "dotnet '$SERVER' --config '$ROOT/config/node-a.json' > '$OUT/server-demo.log' 2>&1; sleep 120"
+tmux new-session -d -s ma-srv -x 140 -y 50 "dotnet '$SERVER' --config '$ROOT/config/node-a.json' --standalone true > '$OUT/server-demo.log' 2>&1; sleep 120"
 sleep 2
 
 for name in Zain Ammar Chen Dana; do

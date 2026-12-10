@@ -16,7 +16,7 @@ dotnet build "$ROOT/MiniArena.sln" -c Release --nologo -v quiet
 
 run_phase() {
     local match_seconds="$1" suites="$2" name="$3"
-    dotnet "$SERVER" --config "$ROOT/config/node-a.json" --port "$PORT" --match-seconds "$match_seconds" \
+    dotnet "$SERVER" --config "$ROOT/config/node-a.json" --port "$PORT" --standalone true --match-seconds "$match_seconds" \
         > "$OUT/server-$name.log" 2>&1 &
     local server_pid=$!
     sleep 2

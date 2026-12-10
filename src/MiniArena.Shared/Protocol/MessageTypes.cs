@@ -17,6 +17,17 @@ public static class MessageTypes
     public const string GameOver = "GAMEOVER";
     public const string Left = "LEFT";
     public const string Match = "MATCH";
+
+    // Node-to-node messages (brief section 6.2) and the extensions listed in the protocol specification.
+    public const string Replicate = "REPL";
+    public const string Claim = "CLAIM";
+    public const string Ack = "ACK";
+    public const string Nack = "NACK";
+    public const string Heartbeat = "HB";
+    public const string Hello = "HELLO";
+    public const string SyncRequest = "SYNCREQ";
+    public const string Snapshot = "SNAPSHOT";
+    public const string State = "STATE";
 }
 
 public static class ErrorCodes

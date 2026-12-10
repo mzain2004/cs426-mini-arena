@@ -1,0 +1,3 @@
+node A: hash 7A2CEA4EBF615DD7, 0 players [], 6 items [1@6,1;2@6,6;3@3,7;4@12,18;5@18,12;6@9,16], peer Up, replication seq 6
+node B: hash 7A2CEA4EBF615DD7, 0 players [], 6 items [1@6,1;2@6,6;3@3,7;4@12,18;5@18,12;6@9,16], peer Up, replication seq 0
+IDENTICAL: both nodes report the same state hash.

@@ -9,7 +9,7 @@ try
 catch (Exception ex) when (ex is ArgumentException or InvalidDataException or IOException or FormatException or System.Text.Json.JsonException)
 {
     Console.Error.WriteLine($"Configuration error: {ex.Message}");
-    Console.Error.WriteLine("Usage: MiniArena.Client [--config config/client.json] [--host 127.0.0.1] [--port 5000] [--name Alice]");
+    Console.Error.WriteLine("Usage: MiniArena.Client [--config config/client.json] [--servers 127.0.0.1:5000,127.0.0.1:5001] [--host H --port P] [--name Alice]");
     return 2;
 }
 
