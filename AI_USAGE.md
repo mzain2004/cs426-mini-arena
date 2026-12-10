@@ -4,7 +4,7 @@ The project brief (section 7.3) allows AI tools if their use is declared. This f
 
 | Item | Detail |
 |---|---|
-| Tool | Claude (Anthropic), models Claude Opus 5.5 (Parts 1 and 2) and Claude Sonnet 5.5 (Part 3), used through Claude Code in a project workspace |
+| Tool | Claude (Anthropic), models Claude Opus 5.5 (Parts 1 and 2) and Claude Sonnet 5.5 (Part 3 and the final report, slides and package), used through Claude Code in a project workspace |
 | Requested by | Muhammad Zain |
 
 ## Part 1 (10 December 2026)

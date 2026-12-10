@@ -153,3 +153,16 @@ scripts/                     test and evidence scripts
 ## Academic integrity
 
 AI assistance is declared in `AI_USAGE.md`. Contributions are recorded in `CONTRIBUTIONS.md`.
+
+## Final deliverables
+
+| Deliverable | Location |
+|---|---|
+| Technical report (7 chapters) | `docs/report/technical-report.md`, `.docx`, `.pdf` |
+| Presentation with speaker notes | `docs/presentation/MiniArena_Presentation.pptx` (notes are in each slide's notes pane) |
+| User feedback form and (empty) results table | `docs/feedback/` |
+| Protocol, limitations, test plan | `docs/protocol/`, `docs/testing/test-plan.md` |
+| Lab submissions | `docs/lab-parts/` |
+| Evidence | `evidence/part-1`, `part-2`, `part-3` |
+| AI declaration, contributions | `AI_USAGE.md`, `CONTRIBUTIONS.md` |
+| Submission checklist and open items | `SUBMISSION_CHECKLIST.md` |

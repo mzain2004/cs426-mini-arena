@@ -4,7 +4,7 @@ Last updated: 10 December 2026
 
 | Item | Value |
 |---|---|
-| Current phase | Phase 3 complete (Part 3 on branch, pending merge) |
+| Current phase | All phases built; final deliverables written, open items in `SUBMISSION_CHECKLIST.md` |
 | Current milestone | Part 3 – Replication, consensus and fault tolerance |
 | Next lab | Part 3 – Tuesday 22 December 2026 |
 | Final submission | Friday 25 December 2026 |
