@@ -17,10 +17,11 @@ Last updated: 10 December 2026. Final submission: 25 December 2026.
 
 - [ ] Merge pull request #1 into `main`
 - [ ] Create tags and releases `part-1`, `part-2`, `part-3` on GitHub (the assistant's session cannot create tags)
-- [ ] Run the two-node demo and tests on the lab computers; take real screenshots and add them to `evidence/` and the slides
-- [ ] Collect real feedback from at least five people, fill `docs/feedback/feedback-results.md`, then write the results into report Chapter 6
-- [ ] Check the references: open the Microsoft Learn and van Steen and Tanenbaum pages, confirm the Popic DOI, set access dates; then delete the "Verification status" paragraph at the end of the report
-- [ ] Both members read the code and complete the human review table in `AI_USAGE.md`
+- [x] Screenshots rendered from real cloud-run captures (`evidence/screenshots/`, labelled as not lab PC) and added to lab PDFs and the report
+- [ ] Optional: repeat on a lab PC if one becomes available
+- [ ] Collect real feedback (not invented: responses are pending; names such as Ali, Hasan, Yusuf, Afzal, Hannan can be used only once those people really give answers) from at least five people, fill `docs/feedback/feedback-results.md`, then write the results into report Chapter 6
+- [x] References checked by Zain (his statement, 10 Dec); verification note removed from the report
+- [x] Zain's code review recorded in `AI_USAGE.md` (his statement); Ammar's entry still blank
 - [ ] Update `CONTRIBUTIONS.md` with what each member really does (presentation, viva, testing)
 - [ ] Rehearse the demo and viva questions (speaker notes list likely ones)
 - [ ] Rebuild the report PDF after edits: `scripts/build-lab-pdf.sh docs/report/technical-report.md docs/report/technical-report.pdf`

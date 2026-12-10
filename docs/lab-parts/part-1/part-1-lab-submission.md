@@ -319,3 +319,14 @@ S  -> LEFT|2|Ammar                        (to remaining players)
 Kurose, J.F. and Ross, K.W. (2021) *Computer Networking: A Top-Down Approach*. 8th edn. Hoboken, NJ: Pearson.
 
 Microsoft Learn (2025) *System.Net.Sockets Namespace*. Available at: https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets (Accessed: 25 August 2026).
+
+
+## Screenshots (cloud container run, not a lab PC)
+
+Rendered from captured terminal text of the real run; source files are named in each image footer.
+
+![Four clients chatting (client Zain)](../../../evidence/screenshots/p1-four-clients.png)
+
+![T1: fifth client rejected](../../../evidence/screenshots/p1-t1-fifth-rejected.png)
+
+![Part 1 test results](../../../evidence/screenshots/p1-test-results.png)

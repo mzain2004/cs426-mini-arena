@@ -112,3 +112,18 @@ Claude (Anthropic, Sonnet 5.5 for this part) was used for planning, code generat
 Lamport, L. (1978) 'Time, clocks, and the ordering of events in a distributed system', *Communications of the ACM*, 21(7), pp. 558–565.
 
 van Steen, M. and Tanenbaum, A.S. (2017) *Distributed Systems*. 3rd edn, version 3.01. Available at: https://www.distributed-systems.net/index.php/books/ds3/ (Accessed: 10 December 2026).
+
+
+## Screenshots (cloud container run, not a lab PC)
+
+Rendered from captured terminal text of the real run; source files are named in each image footer.
+
+![Before node A is killed](../../../evidence/screenshots/p3-before-kill.png)
+
+![After failover to node B](../../../evidence/screenshots/p3-after-failover.png)
+
+![T6 and T7 results](../../../evidence/screenshots/p3-t6-t7-results.png)
+
+![T8 result](../../../evidence/screenshots/p3-t8-results.png)
+
+![State comparison](../../../evidence/screenshots/p3-state-compare.png)

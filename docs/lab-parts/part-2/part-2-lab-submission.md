@@ -174,3 +174,16 @@ One private lock (`_gate`) protects all game data. Every public `GameState` meth
 # 7. AI usage
 
 Claude (Anthropic) was used for planning, code generation, debugging, running the tests and drafting this document, as allowed by section 7.3 of the brief. Details are in `AI_USAGE.md`.
+
+
+## Screenshots (cloud container run, not a lab PC)
+
+Rendered from captured terminal text of the real run; source files are named in each image footer.
+
+![Mid-game](../../../evidence/screenshots/p2-midgame.png)
+
+![T3: invalid move](../../../evidence/screenshots/p2-t3-invalid-move.png)
+
+![Match end](../../../evidence/screenshots/p2-gameover.png)
+
+![Part 2 test results](../../../evidence/screenshots/p2-test-results.png)

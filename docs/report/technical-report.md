@@ -138,11 +138,24 @@ All runs described here were executed on 10 December 2026 on Linux (Ubuntu 24.04
 
 **Regression.** After the Part 3 changes, the Part 1 suite passed 8 of 8 and the Part 2 suite 12 of 12 plus the full-match test, run in standalone mode.
 
+
+**Screenshots.** Figures are rendered from text captured in the cloud development container (not a lab PC); sources are named in each image.
+
+![Figure 1: T1, fifth client rejected.](../../evidence/screenshots/p1-t1-fifth-rejected.png){width=85%}
+
+![Figure 2: T3, move rejected at the grid edge.](../../evidence/screenshots/p2-t3-invalid-move.png){width=85%}
+
+![Figure 3: T8, client before node A is killed.](../../evidence/screenshots/p3-before-kill.png){width=85%}
+
+![Figure 4: T8, same client on node B after failover.](../../evidence/screenshots/p3-after-failover.png){width=85%}
+
+![Figure 5: T6, state comparison of both nodes.](../../evidence/screenshots/p3-state-compare.png){width=85%}
+
 **Defects found during testing** and fixed: a test harness double-dispose in T8, early scoring checks in T7 that ran before delayed handshakes finished, and a leaked process in a script. No failing test is hidden.
 
 # 6. User Feedback and Evaluation
 
-Evaluation with real users has **not yet been carried out**. The questionnaire in `docs/feedback/user-feedback-form.md` has been prepared and the result table in `docs/feedback/feedback-results.md` is empty. This chapter must be completed with genuine responses before submission; nothing here is invented.
+Evaluation with real users has **not yet been carried out**; responses are pending collection. The questionnaire in `docs/feedback/user-feedback-form.md` has been prepared and the result table in `docs/feedback/feedback-results.md` is empty. This chapter must be completed with genuine responses before submission; nothing here is invented.
 
 The planned procedure is that at least five people unfamiliar with the code play a full match on two nodes. Each person rates ease of joining, responsiveness of movement, clarity of the display, usefulness of chat and perceived consistency across the nodes on a 1–5 scale and adds comments. For one session the primary is killed to ask whether the interruption was noticeable.
 
@@ -173,5 +186,3 @@ Popic, S. (2018) 'The benefits of the coding standards enforcement and its influ
 Skeet, J. (2019) *C# in Depth*. 4th edn. Shelter Island, NY: Manning Publications.
 
 van Steen, M. and Tanenbaum, A.S. (2017) *Distributed Systems*. 3rd edn, version 3.01. Available at: https://www.distributed-systems.net/index.php/books/ds3/ (Accessed: 10 December 2026).
-
-*Verification status (10 December 2026):* Lamport (1978) and Ongaro and Ousterhout (2014) were found online as published papers. Popic (2018) was found in institutional repository records; the DOI has been left out until confirmed. The Microsoft Learn page and the van Steen and Tanenbaum page could not be opened from the development environment and must be checked by the students, who should also confirm the access dates they enter. Page numbers in the Ongaro and Ousterhout reference come from the brief.
