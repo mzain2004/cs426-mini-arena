@@ -1,7 +1,9 @@
 using System.Net;
 using System.Text.Json;
 
+using MiniArena.Server.Game;
 using MiniArena.Shared;
+using MiniArena.Shared.Game;
 
 namespace MiniArena.Server;
 
@@ -12,6 +14,9 @@ public sealed class ServerConfig
     public int Port { get; set; } = 5000;
     public int JoinTimeoutSeconds { get; set; } = 15;
     public int OutboundQueueCapacity { get; set; } = 256;
+    public int MatchSeconds { get; set; } = 120;
+    public int ItemRespawnDelayMs { get; set; } = 1000;
+    public int ClaimRaceWindowMs { get; set; } = 250;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -34,12 +39,19 @@ public sealed class ServerConfig
             config.Port = int.Parse(port);
         if (options.TryGetValue("listen", out string? listen))
             config.ListenAddress = listen;
+        if (options.TryGetValue("match-seconds", out string? matchSeconds))
+            config.MatchSeconds = int.Parse(matchSeconds);
 
         config.Validate();
         return config;
     }
 
     public IPAddress GetListenAddress() => IPAddress.Parse(ListenAddress);
+
+    public GameSettings ToGameSettings() => new(
+        TimeSpan.FromSeconds(MatchSeconds),
+        TimeSpan.FromMilliseconds(ItemRespawnDelayMs),
+        TimeSpan.FromMilliseconds(ClaimRaceWindowMs));
 
     private void Validate()
     {
@@ -49,7 +61,9 @@ public sealed class ServerConfig
             throw new InvalidDataException($"Port {Port} is out of range.");
         if (!IPAddress.TryParse(ListenAddress, out _))
             throw new InvalidDataException($"ListenAddress '{ListenAddress}' is not a valid IP address.");
-        if (JoinTimeoutSeconds <= 0 || OutboundQueueCapacity <= 0)
-            throw new InvalidDataException("JoinTimeoutSeconds and OutboundQueueCapacity must be positive.");
+        if (JoinTimeoutSeconds <= 0 || OutboundQueueCapacity <= 0 || MatchSeconds <= 0 || ClaimRaceWindowMs <= 0)
+            throw new InvalidDataException("JoinTimeoutSeconds, OutboundQueueCapacity, MatchSeconds and ClaimRaceWindowMs must be positive.");
+        if (ItemRespawnDelayMs < 0 || ItemRespawnDelayMs >= GameRules.MaxRespawnDelayMs)
+            throw new InvalidDataException($"ItemRespawnDelayMs must be between 0 and {GameRules.MaxRespawnDelayMs - 1} (brief: replaced within 2 s).");
     }
 }
