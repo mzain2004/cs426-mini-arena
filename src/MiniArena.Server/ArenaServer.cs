@@ -1,5 +1,6 @@
-using System.Net;
 using System.Net.Sockets;
+using System.Threading.Channels;
+using MiniArena.Server.Game;
 using MiniArena.Shared.Game;
 using MiniArena.Shared.Protocol;
 
@@ -9,6 +10,7 @@ public sealed class ArenaServer
 {
     private static readonly TimeSpan RejectWriteTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan ShutdownGracePeriod = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan GameTickInterval = TimeSpan.FromMilliseconds(100);
 
     private enum LineOutcome
     {
@@ -17,21 +19,28 @@ public sealed class ArenaServer
     }
 
     private readonly ServerConfig _config;
-    private readonly PlayerRegistry _registry = new();
+    private readonly SessionRegistry _sessions = new();
+    private readonly Channel<GameEvent> _events = Channel.CreateUnbounded<GameEvent>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly GameState _game;
+    private readonly EventDispatcher _dispatcher;
     private readonly object _handlersGate = new();
     private readonly HashSet<Task> _handlers = new();
 
     public ArenaServer(ServerConfig config)
     {
         _config = config;
+        _game = new GameState(config.ToGameSettings(), _events.Writer, TimeProvider.System, new Random());
+        _dispatcher = new EventDispatcher(_events.Reader, _sessions, TimeProvider.System);
     }
 
     public async Task RunAsync(CancellationToken shutdown)
     {
         var listener = new TcpListener(_config.GetListenAddress(), _config.Port);
         listener.Start();
-        Log.Info($"Node {_config.NodeId} listening on {listener.LocalEndpoint} (max {GameRules.MaxPlayers} players).");
+        Log.Info($"Node {_config.NodeId} listening on {listener.LocalEndpoint} (max {GameRules.MaxPlayers} players, match {_config.MatchSeconds}s).");
 
+        Task dispatcher = _dispatcher.RunAsync(shutdown);
+        Task ticker = RunGameClockAsync(shutdown);
         try
         {
             while (!shutdown.IsCancellationRequested)
@@ -47,10 +56,24 @@ public sealed class ArenaServer
         {
             listener.Stop();
             Log.Info("Listener stopped; closing client sessions.");
-            foreach (ClientSession session in _registry.GetAllSessions())
+            foreach (ClientSession session in _sessions.GetAll())
                 session.Close();
             await WaitForHandlersAsync().ConfigureAwait(false);
+            await Task.WhenAll(dispatcher, ticker).ConfigureAwait(false);
             Log.Info("Server stopped.");
+        }
+    }
+
+    private async Task RunGameClockAsync(CancellationToken shutdown)
+    {
+        using var timer = new PeriodicTimer(GameTickInterval);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(shutdown).ConfigureAwait(false))
+                _game.Tick();
+        }
+        catch (OperationCanceledException) when (shutdown.IsCancellationRequested)
+        {
         }
     }
 
@@ -79,7 +102,7 @@ public sealed class ArenaServer
         using var connection = new LineConnection(client);
         string remote = connection.RemoteEndPoint;
 
-        if (!_registry.TryAdmit(id => new ClientSession(id, connection, _config.OutboundQueueCapacity, shutdown), out ClientSession? session))
+        if (!_sessions.TryAdmit(id => new ClientSession(id, connection, _config.OutboundQueueCapacity, shutdown), out ClientSession? session))
         {
             Log.Warn($"Rejected {remote}: server full.");
             await TrySendRejectionAsync(connection, ErrorCodes.ServerFull).ConfigureAwait(false);
@@ -93,13 +116,14 @@ public sealed class ArenaServer
         }
         finally
         {
-            PlayerInfo? departed = _registry.Remove(session.Id);
-            session.DisposeResources();
-            if (departed is not null)
+            if (session.PlayerId != 0)
             {
-                Log.Info($"Player {departed.Id} '{departed.Name}' left.");
-                Broadcast(ServerMessages.Left(departed.Id, departed.Name));
+                PlayerState? player = _game.GetPlayer(session.PlayerId);
+                _game.RemovePlayer(session.PlayerId);
+                Log.Info($"Player {session.PlayerId} '{player?.Name}' left.");
             }
+            _sessions.Remove(session.Id);
+            session.DisposeResources();
             Log.Info($"Session {session.Id} closed.");
         }
     }
@@ -124,7 +148,7 @@ public sealed class ArenaServer
         using var joinDeadline = new CancellationTokenSource(TimeSpan.FromSeconds(_config.JoinTimeoutSeconds));
         using CancellationTokenRegistration expiry = joinDeadline.Token.Register(() =>
         {
-            if (_registry.GetPlayer(session.Id) is null)
+            if (session.PlayerId == 0)
             {
                 Log.Warn($"Session {session.Id}: no JOIN within {_config.JoinTimeoutSeconds}s, closing.");
                 session.Close();
@@ -171,8 +195,7 @@ public sealed class ArenaServer
         switch (message.Type)
         {
             case MessageTypes.Join:
-                HandleJoin(session, message);
-                return LineOutcome.Continue;
+                return HandleJoin(session, message);
             case MessageTypes.Move:
                 HandleMove(session, message);
                 return LineOutcome.Continue;
@@ -189,31 +212,36 @@ public sealed class ArenaServer
         }
     }
 
-    private void HandleJoin(ClientSession session, WireMessage message)
+    private LineOutcome HandleJoin(ClientSession session, WireMessage message)
     {
-        string name = TextSanitizer.CleanName(message.Body);
-        if (name.Length == 0)
+        if (session.PlayerId != 0)
         {
-            session.Send(ErrorCodes.InvalidName);
-            return;
+            session.Send(ErrorCodes.AlreadyJoined);
+            return LineOutcome.Continue;
         }
 
-        switch (_registry.TryJoin(session.Id, name, out PlayerInfo player, out PlayerInfo[] others))
+        string name = TextSanitizer.CleanName(message.Body);
+        if (name.Length == 0 || string.Equals(name, GameRules.DrawResult, StringComparison.OrdinalIgnoreCase))
         {
-            case JoinResult.AlreadyJoined:
-                session.Send(ErrorCodes.AlreadyJoined);
-                return;
+            session.Send(ErrorCodes.InvalidName);
+            return LineOutcome.Continue;
+        }
+
+        switch (_game.AddPlayer(session.Id, name, out PlayerState? player))
+        {
+            case JoinResult.ServerFull:
+                Log.Warn($"Session {session.Id}: join refused, {GameRules.MaxPlayers} players already in the game.");
+                session.Send(ErrorCodes.ServerFull);
+                return LineOutcome.Disconnect;
             case JoinResult.NameInUse:
                 Log.Warn($"Session {session.Id}: name '{name}' already in use.");
                 session.Send(ErrorCodes.InvalidName);
-                return;
+                return LineOutcome.Continue;
         }
 
-        Log.Info($"Session {session.Id} joined as '{player.Name}' at ({player.X},{player.Y}).");
-        session.Send(ServerMessages.Welcome(player.Id, player.X, player.Y));
-        foreach (PlayerInfo other in others)
-            session.Send(ServerMessages.Position(other.Id, other.Name, other.X, other.Y));
-        Broadcast(ServerMessages.Position(player.Id, player.Name, player.X, player.Y));
+        session.PlayerId = player!.Id;
+        Log.Info($"Session {session.Id} joined as player {player.Id} '{player.Name}' at ({player.X},{player.Y}).");
+        return LineOutcome.Continue;
     }
 
     private void HandleMove(ClientSession session, WireMessage message)
@@ -224,28 +252,30 @@ public sealed class ArenaServer
             session.Send(ErrorCodes.BadCommand);
             return;
         }
-
-        switch (_registry.TryMove(session.Id, direction, out PlayerInfo? player))
+        if (session.PlayerId == 0)
         {
-            case MoveResult.NotJoined:
-                session.Send(ErrorCodes.NotJoined);
-                break;
+            session.Send(ErrorCodes.NotJoined);
+            return;
+        }
+
+        MoveResult result = _game.TryMove(session.PlayerId, direction);
+        switch (result)
+        {
             case MoveResult.OutOfBounds:
-                Log.Info($"Player {player!.Id} '{player.Name}': MOVE|{direction.ToWireName()} rejected at ({player.X},{player.Y}).");
-                // Resynchronise the client to the position the server still holds.
-                session.Send(ErrorCodes.InvalidMove);
-                session.Send(ServerMessages.Position(player.Id, player.Name, player.X, player.Y));
+                Log.Info($"Player {session.PlayerId}: MOVE|{direction.ToWireName()} rejected (outside grid).");
                 break;
-            case MoveResult.Moved:
-                Log.Info($"Player {player!.Id} '{player.Name}': MOVE|{direction.ToWireName()} -> ({player.X},{player.Y}).");
-                Broadcast(ServerMessages.Position(player.Id, player.Name, player.X, player.Y));
+            case MoveResult.MovedAndCollected:
+                Log.Info($"Player {session.PlayerId}: MOVE|{direction.ToWireName()} collected a power-up.");
+                break;
+            case MoveResult.MovedButItemTaken:
+                Log.Info($"Player {session.PlayerId}: MOVE|{direction.ToWireName()} reached a power-up already taken.");
                 break;
         }
     }
 
     private void HandleChat(ClientSession session, WireMessage message)
     {
-        PlayerInfo? player = _registry.GetPlayer(session.Id);
+        PlayerState? player = session.PlayerId == 0 ? null : _game.GetPlayer(session.PlayerId);
         if (player is null)
         {
             session.Send(ErrorCodes.NotJoined);
@@ -260,16 +290,7 @@ public sealed class ArenaServer
         }
 
         Log.Info($"Chat from {player.Id} '{player.Name}': {text}");
-        Broadcast(ServerMessages.Chat(player.Id, player.Name, text));
-    }
-
-    // The recipient list is copied under the registry lock and messages are queued after it is released.
-    // Each POS carries an absolute position, so two broadcasts racing each other cannot leave a client
-    // with a wrong final position for a player whose own moves are processed sequentially.
-    private void Broadcast(string line)
-    {
-        foreach (ClientSession recipient in _registry.GetJoinedSessions())
-            recipient.Send(line);
+        _events.Writer.TryWrite(new ChatPosted(player.Id, player.Name, text));
     }
 
     private static string Truncate(string line) => line.Length <= 60 ? line : line[..60] + "...";

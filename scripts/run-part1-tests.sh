@@ -17,7 +17,7 @@ sleep 2
 
 set +e
 dotnet "$ROOT/tests/MiniArena.TestHarness/bin/Release/net8.0/MiniArena.TestHarness.dll" \
-    --port "$PORT" --report "$OUT/test-results.md" | tee "$OUT/harness-output.txt"
+    --port "$PORT" --suite part1 --report "$OUT/test-results.md" | tee "$OUT/harness-output.txt"
 STATUS=${PIPESTATUS[0]}
 set -e
 

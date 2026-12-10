@@ -17,7 +17,17 @@ The project brief (section 7.3) allows AI tools if their use is declared. This f
 | Test and evidence scripts, running the tests and capturing logs | Code generation, test execution |
 | README, protocol specification, test plan, Chapter 2 draft, Part 1 lab document | Drafting |
 
-All test results and logs in `evidence/part-1` come from real runs of the code; none were written by hand.
+## Part 2 (10 December 2026)
+
+| Task | Type of assistance |
+|---|---|
+| `GameState` design (single lock, event channel, dispatcher ordering) | Planning, code generation |
+| Power-up spawning, claim race handling, match timer, client display of items/scores/countdown | Code generation |
+| T3, T4 (in-process and TCP), T5 and match tests; test and capture scripts | Code generation, test execution |
+| Fixing problems found while testing (race-test target selection near edges, uneven thread start in T4-unit, spurious `ERROR:ITEM_TAKEN` when walking over old cells) | Debugging |
+| Protocol update, test plan, Chapter 3 and Chapter 4.1 drafts, Part 2 lab document | Drafting |
+
+All test results and logs in `evidence/` come from real runs of the code; none were written by hand.
 
 ## Human review and verification
 

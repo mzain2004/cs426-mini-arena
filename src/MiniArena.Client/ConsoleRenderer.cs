@@ -32,7 +32,7 @@ public sealed class ConsoleRenderer
         GameView.Snapshot snapshot = _view.TakeSnapshot();
         var lines = new List<string>
         {
-            $"Mini Arena  |  server {_serverLabel}  |  you: {DescribeSelf(snapshot)}",
+            $"Mini Arena  |  server {_serverLabel}  |  time left: {FormatTime(snapshot.SecondsLeft)}  |  you: {DescribeSelf(snapshot)}",
             "+" + new string('-', GameRules.GridSize * 2) + "+"
         };
 
@@ -85,17 +85,20 @@ public sealed class ConsoleRenderer
     private static string Fit(string line, int width) =>
         line.Length >= width ? line[..width] : line.PadRight(width);
 
+    private static string FormatTime(int? seconds) =>
+        seconds is null ? "--:--" : $"{seconds.Value / 60}:{seconds.Value % 60:D2}";
+
     private static string DescribeSelf(GameView.Snapshot snapshot)
     {
         PlayerView? self = snapshot.Players.FirstOrDefault(p => p.Id == snapshot.SelfId);
-        return self is null ? "not joined" : $"{self.Name} (#{self.Id}) at ({self.X},{self.Y})";
+        return self is null ? "not joined" : $"{self.Name} (#{self.Id}) at ({self.X},{self.Y}), score {self.Score}";
     }
 
     private static char CellGlyph(GameView.Snapshot snapshot, int x, int y)
     {
         PlayerView? occupant = snapshot.Players.FirstOrDefault(p => p.X == x && p.Y == y);
         if (occupant is null)
-            return '.';
+            return snapshot.Items.Any(i => i.X == x && i.Y == y) ? '*' : '.';
         return occupant.Id == snapshot.SelfId ? '@' : char.ToUpperInvariant(occupant.Name[0]);
     }
 
@@ -105,8 +108,10 @@ public sealed class ConsoleRenderer
         foreach (PlayerView player in snapshot.Players)
         {
             string marker = player.Id == snapshot.SelfId ? "@" : char.ToUpperInvariant(player.Name[0]).ToString();
-            panel.Add($"{marker} #{player.Id} {player.Name,-16} ({player.X,2},{player.Y,2})");
+            panel.Add($"{marker} #{player.Id} {player.Name,-16} ({player.X,2},{player.Y,2})  score {player.Score}");
         }
+        panel.Add(string.Empty);
+        panel.Add($"* power-up ({snapshot.Items.Length} on the grid)");
         panel.Add(string.Empty);
         panel.Add("Arrows: move   Enter: chat");
         panel.Add("Esc: quit");
