@@ -11,6 +11,7 @@ namespace MiniArena.Client;
 public sealed class GameClient
 {
     private static readonly TimeSpan KeyPollInterval = TimeSpan.FromMilliseconds(15);
+    private static readonly TimeSpan ClockRedrawInterval = TimeSpan.FromSeconds(1);
 
     private readonly ClientConfig _config;
     private readonly string _playerName;
@@ -122,7 +123,12 @@ public sealed class GameClient
         WireMessage message = WireMessage.Parse(line);
         if (message.IsError)
         {
-            _view.AddLog($"[server] {message.Type}");
+            _view.AddLog(message.Type switch
+            {
+                ErrorCodes.InvalidMove => "Move rejected: edge of the arena.",
+                ErrorCodes.ItemTaken => "Too slow: that power-up was already taken.",
+                _ => $"[server] {message.Type}"
+            });
             return;
         }
 
@@ -137,7 +143,33 @@ public sealed class GameClient
                                            && int.TryParse(f[0], out int id)
                                            && int.TryParse(f[2], out int x)
                                            && int.TryParse(f[3], out int y):
-                _view.UpsertPlayer(new PlayerView(id, f[1], x, y));
+                _view.SetPosition(id, f[1], x, y);
+                break;
+            case MessageTypes.Score when message.TryGetFields(2, out string[] f)
+                                        && int.TryParse(f[0], out int id)
+                                        && int.TryParse(f[1], out int score):
+                _view.SetScore(id, score);
+                break;
+            case MessageTypes.Item when message.TryGetFields(3, out string[] f)
+                                       && int.TryParse(f[0], out int itemId)
+                                       && int.TryParse(f[1], out int x)
+                                       && int.TryParse(f[2], out int y):
+                _view.AddItem(new ItemView(itemId, x, y));
+                break;
+            case MessageTypes.Taken when message.TryGetFields(2, out string[] f)
+                                        && int.TryParse(f[0], out int itemId)
+                                        && int.TryParse(f[1], out int playerId):
+                _view.RemoveItem(itemId);
+                _view.AddLog($"{_view.NameOf(playerId) ?? $"#{playerId}"} collected power-up {itemId}.");
+                break;
+            case MessageTypes.Match when int.TryParse(message.Body, out int seconds):
+                _view.SetMatchRemaining(seconds);
+                _view.AddLog($"Match running: {seconds}s.");
+                break;
+            case MessageTypes.GameOver:
+                _view.AddLog(message.Body == GameRules.DrawResult
+                    ? "GAME OVER: draw. A new match starts now."
+                    : $"GAME OVER: {message.Body} wins! A new match starts now.");
                 break;
             case MessageTypes.Left when message.TryGetFields(2, out string[] f)
                                        && int.TryParse(f[0], out int id):
@@ -156,12 +188,18 @@ public sealed class GameClient
     private async Task<string> InputLoopAsync(LineConnection connection, CancellationToken token)
     {
         string? chatDraft = null;
+        DateTime nextClockRedraw = DateTime.UtcNow;
         try
         {
             while (!token.IsCancellationRequested)
             {
                 if (!Console.KeyAvailable)
                 {
+                    if (DateTime.UtcNow >= nextClockRedraw)
+                    {
+                        _renderer.Render();
+                        nextClockRedraw = DateTime.UtcNow + ClockRedrawInterval;
+                    }
                     await Task.Delay(KeyPollInterval, token).ConfigureAwait(false);
                     continue;
                 }

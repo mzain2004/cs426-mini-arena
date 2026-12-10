@@ -16,6 +16,7 @@ public static class MessageTypes
     public const string Score = "SCORE";
     public const string GameOver = "GAMEOVER";
     public const string Left = "LEFT";
+    public const string Match = "MATCH";
 }
 
 public static class ErrorCodes

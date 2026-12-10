@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\MiniArena.Shared\MiniArena.Shared.csproj" />
+    <ProjectReference Include="..\..\src\MiniArena.Server\MiniArena.Server.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

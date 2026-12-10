@@ -14,7 +14,7 @@ $server = Start-Process dotnet -ArgumentList "`"$serverDll`" --config `"$(Join-P
     -RedirectStandardOutput (Join-Path $OutDir "server-test-run.log") -PassThru -NoNewWindow
 Start-Sleep -Seconds 2
 try {
-    dotnet $harnessDll --port $Port --report (Join-Path $OutDir "test-results.md") | Tee-Object (Join-Path $OutDir "harness-output.txt")
+    dotnet $harnessDll --port $Port --suite part1 --report (Join-Path $OutDir "test-results.md") | Tee-Object (Join-Path $OutDir "harness-output.txt")
     $status = $LASTEXITCODE
 }
 finally {

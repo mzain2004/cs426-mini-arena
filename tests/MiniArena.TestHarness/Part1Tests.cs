@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Text;
-using MiniArena.Shared.Game;
 using MiniArena.Shared.Protocol;
 
 namespace MiniArena.TestHarness;
@@ -29,8 +28,7 @@ public sealed class Part1Tests
         new TestCase("T2", "Coalesced and fragmented commands over TCP each processed exactly once", CoalescedAndFragmented),
         new TestCase("P1-disconnect", "Abrupt client reset does not affect the server or other players", AbruptDisconnect),
         new TestCase("P1-quit", "QUIT removes the player, broadcasts LEFT and frees the slot", CleanQuit),
-        new TestCase("P1-nonblocking", "An idle connection does not block other clients from joining", IdleConnectionDoesNotBlock),
-        new TestCase("T3-preview", "Out-of-bounds move rejected and client resynchronised", OutOfBoundsMove)
+        new TestCase("P1-nonblocking", "An idle connection does not block other clients from joining", IdleConnectionDoesNotBlock)
     };
 
     private Task<string> LineFramerUnit()
@@ -188,18 +186,6 @@ public sealed class Part1Tests
         if (timer.ElapsedMilliseconds > 1000)
             throw new TestFailure($"JOIN took {timer.ElapsedMilliseconds} ms while another connection was idle.");
         return $"With one connection idle (no JOIN sent), another client joined in {timer.ElapsedMilliseconds} ms.";
-    }
-
-    private async Task<string> OutOfBoundsMove()
-    {
-        await using TestClient player = await TestClient.JoinAsync("edge", _host, _port);
-        Direction outward = player.X == 0 ? Direction.Left
-            : player.X == GameRules.GridSize - 1 ? Direction.Right
-            : player.Y == 0 ? Direction.Up : Direction.Down;
-        await player.SendLineAsync(ClientMessages.Move(outward));
-        await player.ExpectAsync(l => l == ErrorCodes.InvalidMove);
-        await player.ExpectAsync(l => l == $"{MessageTypes.Position}|{player.PlayerId}|edge|{player.X}|{player.Y}");
-        return $"MOVE|{outward.ToWireName()} from ({player.X},{player.Y}) answered with ERROR:INVALID_MOVE and POS at the same cell.";
     }
 
     private async Task<ClientGroup> JoinPlayersAsync(int count)

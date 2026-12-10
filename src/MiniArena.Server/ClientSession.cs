@@ -31,6 +31,12 @@ public sealed class ClientSession
     }
 
     public int Id { get; }
+
+    /// <summary>Set once JOIN succeeds; 0 before that.</summary>
+    public int PlayerId { get; set; }
+
+    /// <summary>Set by the dispatcher when it delivers this session's join snapshot; from then on it gets broadcasts.</summary>
+    public bool ReceivesBroadcasts { get; set; }
     public string RemoteEndPoint => _connection.RemoteEndPoint;
     public CancellationToken Lifetime => _lifetime.Token;
     public bool IsClosed => Volatile.Read(ref _closed) == 1;
@@ -41,8 +47,10 @@ public sealed class ClientSession
         if (Volatile.Read(ref _outboxCompleted) == 1 || _outbox.Writer.TryWrite(line))
             return;
 
+        // Send may run on the dispatcher; closing is pushed to the thread pool so that cancellation
+        // callbacks never run on the caller's stack.
         Log.Warn($"Session {Id}: outbound queue full, disconnecting slow client.");
-        Close();
+        ThreadPool.QueueUserWorkItem(_ => Close());
     }
 
     public void Close()

@@ -1,0 +1,3 @@
+Mini Arena test harness - target 127.0.0.1:5000 - suites match - 2026-12-10 06:15:18
+[PASS] P2-match         16150 ms  8 s matches: 0-0 ended with GAMEOVER|DRAW; in the next match alpha collected item 4 (1-0) and both clients got GAMEOVER|alpha; scores were reset to 0 and a new match started.
+1/1 passed.
