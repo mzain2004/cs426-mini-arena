@@ -1,0 +1,7 @@
+{
+  "NodeId": "B",
+  "ListenAddress": "0.0.0.0",
+  "Port": 5001,
+  "JoinTimeoutSeconds": 15,
+  "OutboundQueueCapacity": 256
+}
